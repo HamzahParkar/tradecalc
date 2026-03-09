@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const fmt = (n, d = 2) => {
   if (n === null || n === undefined || isNaN(n) || !isFinite(n)) return "—";
@@ -47,7 +47,8 @@ const SettingInput = ({ label, value, onChange, suffix, placeholder }) => (
     <div style={{
       display: "flex", alignItems: "center",
       background: "#070c10", border: "1px solid #131e2a",
-      borderRadius: "3px", padding: "0 11px"
+      borderRadius: "3px", padding: "0 11px",
+      transition: "border-color 0.15s"
     }}>
       <input
         type="number"
@@ -120,7 +121,8 @@ function EntryRow({ n, row, posUnit, onChange, onRemove, rowRisk, maxRisk, remai
   return (
     <div style={{
       background: "#060b0f", border: "1px solid #0d1620",
-      borderRadius: "6px", padding: "14px", marginBottom: "10px"
+      borderRadius: "6px", padding: "14px", marginBottom: "10px",
+      transition: "border-color 0.2s"
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -138,7 +140,7 @@ function EntryRow({ n, row, posUnit, onChange, onRemove, rowRisk, maxRisk, remai
             borderRadius: "3px", color: "#5a2a2a",
             fontFamily: "'IBM Plex Mono', monospace", fontSize: "9px",
             padding: "4px 10px", cursor: "pointer", letterSpacing: "0.1em",
-            WebkitAppearance: "none"
+            WebkitAppearance: "none", transition: "color 0.15s, border-color 0.15s"
           }}>REMOVE</button>
         )}
       </div>
@@ -164,7 +166,7 @@ function EntryRow({ n, row, posUnit, onChange, onRemove, rowRisk, maxRisk, remai
           marginTop: "8px", fontSize: "9px", color: "#2a5a3a",
           letterSpacing: "0.08em", cursor: "pointer", padding: "7px 8px",
           background: "#040f08", borderRadius: "3px", border: "1px solid #0a2010",
-          WebkitTapHighlightColor: "transparent"
+          WebkitTapHighlightColor: "transparent", userSelect: "none"
         }}>
           → USE REMAINING: {suggestedDisplay} (tap to apply)
         </div>
@@ -181,7 +183,7 @@ function EntryRow({ n, row, posUnit, onChange, onRemove, rowRisk, maxRisk, remai
           <div style={{ marginTop: "8px" }}>
             <div style={{ height: "3px", background: "#0a1018", borderRadius: "2px", overflow: "hidden" }}>
               <div style={{
-                height: "100%", borderRadius: "2px", transition: "width 0.2s",
+                height: "100%", borderRadius: "2px", transition: "width 0.3s ease, background 0.3s ease",
                 width: `${Math.min(riskPct, 100)}%`,
                 background: riskPct > 100 ? "#e05252" : riskPct > 80 ? "#f0a050" : "#3a7bd5"
               }} />
@@ -196,17 +198,35 @@ function EntryRow({ n, row, posUnit, onChange, onRemove, rowRisk, maxRisk, remai
   );
 }
 
+const DEFAULT_ENTRIES = [
+  { entry: "", stop: "", size: "" },
+  { entry: "", stop: "", size: "" },
+  { entry: "", stop: "", size: "" },
+];
+
 export default function App() {
-  const [accountSize, setAccountSize] = useState("5000");
-  const [riskPct, setRiskPct] = useState("1");
-  const [direction, setDirection] = useState("SHORT");
-  const [posUnit, setPosUnit] = useState("USDT");
+  const [accountSize, setAccountSize] = useState(() => localStorage.getItem("accountSize") || "5000");
+  const [riskPct, setRiskPct] = useState(() => localStorage.getItem("riskPct") || "1");
+  const [direction, setDirection] = useState(() => localStorage.getItem("direction") || "SHORT");
+  const [posUnit, setPosUnit] = useState(() => localStorage.getItem("posUnit") || "USDT");
   const [target, setTarget] = useState("");
-  const [entries, setEntries] = useState([
-    { entry: "", stop: "", size: "" },
-    { entry: "", stop: "", size: "" },
-    { entry: "", stop: "", size: "" },
-  ]);
+  const [entries, setEntries] = useState(() => {
+    try {
+      const saved = localStorage.getItem("entries");
+      return saved ? JSON.parse(saved) : DEFAULT_ENTRIES;
+    } catch {
+      return DEFAULT_ENTRIES;
+    }
+  });
+
+  // Save to localStorage whenever values change
+  useEffect(() => {
+    localStorage.setItem("accountSize", accountSize);
+    localStorage.setItem("riskPct", riskPct);
+    localStorage.setItem("direction", direction);
+    localStorage.setItem("posUnit", posUnit);
+    localStorage.setItem("entries", JSON.stringify(entries));
+  }, [accountSize, riskPct, direction, posUnit, entries]);
 
   const maxRisk = (toNum(accountSize) * toNum(riskPct)) / 100;
   const rowRisks = entries.map(r => rowDollarRisk(r.size, r.entry, r.stop, posUnit));
@@ -253,6 +273,11 @@ export default function App() {
     setPosUnit(newUnit);
   };
 
+  const clearAll = () => {
+    setEntries(DEFAULT_ENTRIES);
+    setTarget("");
+  };
+
   const rColor = (r) => r >= 3 ? "#00d4aa" : r >= 2 ? "#f0a050" : "#e05252";
 
   return (
@@ -272,9 +297,15 @@ export default function App() {
           <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#00d4aa", boxShadow: "0 0 6px #00d4aa" }} />
           <span style={{ fontSize: "11px", letterSpacing: "0.15em", color: "#3a7bd5" }}>TRADINGWITHPURPOSE</span>
         </div>
-        <div style={{ display: "flex", gap: "5px" }}>
+        <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
           <div style={{ fontSize: "8px", color: "#3a7bd5", letterSpacing: "0.1em", background: "#07101a", border: "1px solid #1a2a3a", borderRadius: "3px", padding: "3px 7px" }}>10x</div>
           <div style={{ fontSize: "8px", color: "#f0a050", letterSpacing: "0.1em", background: "#100a00", border: "1px solid #2a1a00", borderRadius: "3px", padding: "3px 7px" }}>TAKER</div>
+          <button onClick={clearAll} style={{
+            fontSize: "8px", color: "#3a4a5a", letterSpacing: "0.1em",
+            background: "transparent", border: "1px solid #131e2a", borderRadius: "3px",
+            padding: "3px 7px", cursor: "pointer", fontFamily: "'IBM Plex Mono', monospace",
+            WebkitAppearance: "none"
+          }}>CLEAR</button>
         </div>
       </div>
 
@@ -299,7 +330,7 @@ export default function App() {
                   fontFamily: "'IBM Plex Mono', monospace", fontSize: "11px",
                   letterSpacing: "0.1em", fontWeight: "700",
                   borderRight: d === "LONG" ? "1px solid #131e2a" : "none",
-                  WebkitAppearance: "none"
+                  WebkitAppearance: "none", transition: "background 0.15s, color 0.15s"
                 }}>{d}</button>
               ))}
             </div>
@@ -315,7 +346,7 @@ export default function App() {
                   fontFamily: "'IBM Plex Mono', monospace", fontSize: "11px",
                   letterSpacing: "0.1em", fontWeight: "700",
                   borderRight: u === "USDT" ? "1px solid #131e2a" : "none",
-                  WebkitAppearance: "none"
+                  WebkitAppearance: "none", transition: "background 0.15s, color 0.15s"
                 }}>{u}</button>
               ))}
             </div>
@@ -336,7 +367,8 @@ export default function App() {
         <div style={{
           background: isOver ? "#100707" : "#040f08",
           border: `2px solid ${isOver ? "#3a0a0a" : totalRiskPct > 80 ? "#2a1a00" : "#0a2010"}`,
-          borderRadius: "8px", padding: "16px", marginBottom: "18px"
+          borderRadius: "8px", padding: "16px", marginBottom: "18px",
+          transition: "background 0.3s, border-color 0.3s"
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "10px" }}>
             <div>
@@ -352,7 +384,7 @@ export default function App() {
             </div>
             <div style={{ textAlign: "right" }}>
               <Label>Remaining</Label>
-              <div style={{ fontSize: "17px", fontWeight: "700", fontFamily: "'IBM Plex Mono', monospace", color: isOver ? "#e05252" : "#3a6a4a" }}>
+              <div style={{ fontSize: "17px", fontWeight: "700", fontFamily: "'IBM Plex Mono', monospace", color: isOver ? "#e05252" : "#3a6a4a", transition: "color 0.2s" }}>
                 {isOver ? `-$${fmt(totalRisk - maxRisk)}` : `$${fmt(remainingRisk)}`}
               </div>
             </div>
@@ -360,7 +392,7 @@ export default function App() {
 
           <div style={{ height: "5px", background: "#0a1410", borderRadius: "3px", overflow: "hidden", marginBottom: "12px" }}>
             <div style={{
-              height: "100%", borderRadius: "3px", transition: "width 0.2s, background 0.2s",
+              height: "100%", borderRadius: "3px", transition: "width 0.3s ease, background 0.3s ease",
               width: `${Math.min(totalRiskPct, 100)}%`,
               background: isOver ? "#e05252" : totalRiskPct > 80 ? "#f0a050" : "#00d4aa"
             }} />
@@ -427,11 +459,11 @@ export default function App() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "10px" }}>
               <div>
                 <div style={{ fontSize: "8px", color: "#3a4a5a", marginBottom: "4px", letterSpacing: "0.1em" }}>GROSS R</div>
-                <div style={{ fontSize: "30px", fontWeight: "700", color: rColor(grossR), fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(grossR, 2)}R</div>
+                <div style={{ fontSize: "30px", fontWeight: "700", color: rColor(grossR), fontFamily: "'IBM Plex Mono', monospace", transition: "color 0.2s" }}>{fmt(grossR, 2)}R</div>
               </div>
               <div>
                 <div style={{ fontSize: "8px", color: "#3a4a5a", marginBottom: "4px", letterSpacing: "0.1em" }}>NET R (fees)</div>
-                <div style={{ fontSize: "30px", fontWeight: "700", color: rColor(netR), fontFamily: "'IBM Plex Mono', monospace" }}>{fmt(netR, 2)}R</div>
+                <div style={{ fontSize: "30px", fontWeight: "700", color: rColor(netR), fontFamily: "'IBM Plex Mono', monospace", transition: "color 0.2s" }}>{fmt(netR, 2)}R</div>
               </div>
               <div>
                 <div style={{ fontSize: "8px", color: "#3a4a5a", marginBottom: "4px", letterSpacing: "0.1em" }}>AVG ENTRY</div>
@@ -453,7 +485,8 @@ export default function App() {
             <div style={{
               marginTop: "12px", padding: "8px 10px", background: "#040810",
               borderRadius: "4px", fontSize: "10px", letterSpacing: "0.05em",
-              color: grossR >= 3 ? "#00d4aa" : grossR >= 2 ? "#f0a050" : "#e05252"
+              color: grossR >= 3 ? "#00d4aa" : grossR >= 2 ? "#f0a050" : "#e05252",
+              transition: "color 0.2s"
             }}>
               {grossR >= 3 ? "✓ High conviction — qualifies for $5k account"
                 : grossR >= 2 ? "⚠ Acceptable — review confluence"
